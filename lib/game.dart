@@ -14,6 +14,7 @@ import 'festive.dart';
 import 'levels.dart';
 import 'picker.dart';
 import 'pieces.dart';
+import 'privacy.dart';
 import 'props.dart';
 import 'sound.dart';
 import 'warehouse.dart';
@@ -125,6 +126,13 @@ class ChristmasGame extends FlameGame {
     Sound.play('pop');
   }
 
+  void showPrivacy() {
+    Sound.play('pop');
+    overlays.add(PrivacyOverlay.id);
+  }
+
+  void closePrivacy() => overlays.remove(PrivacyOverlay.id);
+
   @override
   void lifecycleStateChange(AppLifecycleState state) {
     super.lifecycleStateChange(state);
@@ -143,6 +151,8 @@ class ChristmasGame extends FlameGame {
   void pointerDown(int finger, Offset at) {
     final current = scene;
     if (current == null || !current.isMounted || _entering) return;
+    // The overlay takes its own taps; the map beneath must not.
+    if (overlays.activeOverlays.isNotEmpty) return;
     if (current is Level) current.touched();
     final p = camera.globalToLocal(at.toVector2());
     for (final t
@@ -248,6 +258,7 @@ class MapScene extends Component with HasGameReference<ChristmasGame> {
     _showPage();
     add(_muteButton(_note, () => Sound.musicMuted, 95, game.toggleMusic));
     add(_muteButton(_speaker, () => Sound.soundsMuted, 260, game.toggleSounds));
+    add(_muteButton(_padlock, () => false, 805, game.showPrivacy));
   }
 
   void _showPage() {
@@ -360,6 +371,20 @@ class MapScene extends Component with HasGameReference<ChristmasGame> {
     );
     shape(c, circle(-19, 19, 13), blue, line: 6);
     shape(c, circle(15, 11, 13), blue, line: 6);
+  }
+
+  /// Marks the parents' corner: the privacy policy behind a gate.
+  static void _padlock(Canvas c) {
+    c.drawArc(
+      const Rect.fromLTWH(-18, -34, 36, 44),
+      pi,
+      pi,
+      false,
+      stroke(ink, 8),
+    );
+    c.drawLine(const Offset(-18, -12), const Offset(-18, 0), stroke(ink, 8));
+    c.drawLine(const Offset(18, -12), const Offset(18, 0), stroke(ink, 8));
+    shape(c, box(-28, -4, 56, 40, 8), yellow, line: 6);
   }
 
   static void _speaker(Canvas c) {

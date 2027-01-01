@@ -54,6 +54,9 @@ void main() {
       // All icons are in place; Santa takes off after 4 s.
       await wait(1.2);
       await shot('map');
+      game.showPrivacy();
+      await shot('privacy-gate');
+      game.closePrivacy();
       await wait(5.2);
       await shot('map-santa');
       Future<void> tap(double x, double y) =>

@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:flame/extensions.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleState, SizedBox;
+import 'package:flutter/widgets.dart' show AppLifecycleState, SizedBox, Text;
 import 'package:flame/components.dart' show Component;
 import 'package:flutter/widgets.dart' show Paint;
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +18,7 @@ import 'package:swiateczna_przygoda/main.dart';
 import 'package:swiateczna_przygoda/maze.dart';
 import 'package:swiateczna_przygoda/picker.dart';
 import 'package:swiateczna_przygoda/pieces.dart';
+import 'package:swiateczna_przygoda/privacy.dart';
 import 'package:swiateczna_przygoda/railway.dart';
 import 'package:swiateczna_przygoda/sound.dart';
 import 'package:swiateczna_przygoda/stickers.dart';
@@ -313,6 +314,54 @@ void main() {
     expect(Sound.musicWanted, isFalse);
     game.lifecycleStateChange(AppLifecycleState.resumed);
     expect(Sound.musicWanted, isTrue);
+  });
+
+  testWidgets('the privacy policy opens only past the parental gate', (
+    tester,
+  ) async {
+    const words = [
+      'jeden',
+      'dwa',
+      'trzy',
+      'cztery',
+      'pięć',
+      'sześć',
+      'siedem',
+      'osiem',
+      'dziewięć',
+    ];
+    await start(tester);
+    Future<String> openGate() async {
+      await tester.tapAt(screen(Vector2(1500, 805)));
+      await tester.pump();
+      expect(game.overlays.isActive(PrivacyOverlay.id), isTrue);
+      final ask = tester
+          .widgetList<Text>(find.textContaining('dotknij liczby'))
+          .single
+          .data!;
+      return ask.substring(ask.indexOf(': ') + 2, ask.length - 1);
+    }
+
+    // A wrong digit shuts the gate.
+    var word = await openGate();
+    final wrong = words.indexOf(word) == 0 ? 2 : 1;
+    await tester.tap(find.text('$wrong'));
+    await tester.pump();
+    expect(game.overlays.isActive(PrivacyOverlay.id), isFalse);
+    expect(game.scene, isA<MapScene>());
+
+    word = await openGate();
+    // Taps meant for the overlay never reach the map under it.
+    await tester.tapAt(screen(Vector2(340, 230)));
+    await run(tester, .5);
+    expect(game.scene, isA<MapScene>());
+    await tester.tap(find.text('${words.indexOf(word) + 1}'));
+    await tester.pump();
+    expect(find.textContaining('nie zbiera'), findsWidgets);
+
+    await tester.tap(find.text('✕'));
+    await tester.pump();
+    expect(game.overlays.isActive(PrivacyOverlay.id), isFalse);
   });
 
   testWidgets('music and sounds are muted separately', (tester) async {
@@ -1006,7 +1055,7 @@ void main() {
         game.showMap();
         await run(tester, 1);
         final pics = game.scene!.children.whereType<TapPic>().toList();
-        expect(pics, hasLength(11));
+        expect(pics, hasLength(12));
         final areas = [
           for (final p in pics)
             Rect.fromCenter(
@@ -1036,12 +1085,12 @@ void main() {
     await start(tester);
     await run(tester, 1);
     final santa = game.scene!.children.whereType<SantaFlight>().single;
-    expect(pics(), hasLength(11)); // 8 icons, 1 arrow, 2 mute buttons
+    expect(pics(), hasLength(12)); // 8 icons, 1 arrow, 2 mute buttons, padlock
     await tapAt(tester, 660, 800);
     expect(game.page, 0);
     await tapAt(tester, 940, 800);
     expect(game.page, 1);
-    expect(pics(), hasLength(11));
+    expect(pics(), hasLength(12));
     await tapAt(tester, 940, 800);
     expect(game.page, 1);
     expect(game.scene!.children.whereType<SantaFlight>().single, same(santa));
@@ -1057,7 +1106,7 @@ void main() {
     }
     await run(tester, 1);
     expect(game.page, 1);
-    expect(pics(), hasLength(11));
+    expect(pics(), hasLength(12));
   });
 
   testWidgets('the menu returns to the page of the last level', (tester) async {

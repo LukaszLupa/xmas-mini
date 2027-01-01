@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'game.dart';
+import 'privacy.dart';
 import 'sound.dart';
 
 Future<void> main() async {
@@ -36,6 +37,7 @@ class GameApp extends StatelessWidget {
     // It works only inside a route, hence home instead of builder.
     home: PopScope(
       canPop: false,
+      onPopInvokedWithResult: (_, _) => game.closePrivacy(),
       // Raw pointers instead of Flame's gestures: a resting palm must never
       // turn a drag into a two-finger gesture.
       child: Listener(
@@ -44,7 +46,13 @@ class GameApp extends StatelessWidget {
         onPointerMove: (e) => game.pointerMove(e.pointer, e.localPosition),
         onPointerUp: (e) => game.pointerUp(e.pointer),
         onPointerCancel: (e) => game.pointerUp(e.pointer),
-        child: GameWidget(game: game),
+        child: GameWidget(
+          game: game,
+          overlayBuilderMap: {
+            PrivacyOverlay.id: (_, ChristmasGame game) =>
+                PrivacyOverlay(onClose: game.closePrivacy),
+          },
+        ),
       ),
     ),
   );
