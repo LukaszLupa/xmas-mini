@@ -8,7 +8,7 @@ import 'levels.dart';
 import 'pieces.dart';
 
 /// Lets the child choose one of the boards of a level.
-class Picker extends Component with HasGameReference<ChristmasGame> {
+class Picker extends Component with HasGameReference<ChristmasGame>, SceneArt {
   Picker(this.index);
 
   final int index;
@@ -24,12 +24,16 @@ class Picker extends Component with HasGameReference<ChristmasGame> {
       _ => (5, 280.0, 180.0),
     };
     final rows = (n / cols).ceil();
+    // Crowded thumbnails share the same characters across multiple boards.
+    final parts = <Painter, Painter>{};
+    Painter reuse(Painter draw) =>
+        parts.putIfAbsent(draw, () => recorded(draw));
     for (var i = 0; i < n; i++) {
       final board = boards[i]();
       final all = board.pictureSize;
       final k = min((w - 28) / all.width, (h - 28) / all.height);
-      final picture = cached(
-        scaled(board.picture, k),
+      final picture = bitmap(
+        scaled(board.preview(reuse), k),
         all.width * k,
         all.height * k,
       );

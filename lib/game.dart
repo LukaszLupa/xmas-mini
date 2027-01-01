@@ -28,6 +28,8 @@ class ChristmasGame extends FlameGame {
   SharedPreferences? _prefs;
   final _fingers = <int, Touchable>{};
   Iris? _iris;
+  final _background = Background();
+  final _snow = Snow();
 
   @override
   Color backgroundColor() => const Color(0xFFBFE3F5);
@@ -58,7 +60,7 @@ class ChristmasGame extends FlameGame {
     if (next != null) page = next ~/ MapScene.perPage;
     // Only now is it known whether the parent muted the game.
     Sound.setOnScreen(true);
-    world.addAll([Background(), Snow()]);
+    world.addAll([_background, _snow]);
     showMap();
   }
 
@@ -104,6 +106,8 @@ class ChristmasGame extends FlameGame {
   void _show(Component next) {
     _fingers.clear();
     scene?.removeFromParent();
+    // The warehouse walls and floor cover the entire camera view.
+    _background.isVisible = _snow.isVisible = next is! WarehouseLevel;
     world.add(scene = next);
   }
 
@@ -172,11 +176,14 @@ class ChristmasGame extends FlameGame {
   void pointerUp(int finger) => _fingers.remove(finger)?.up();
 }
 
-class MapScene extends Component with HasGameReference<ChristmasGame> {
+class MapScene extends Component
+    with HasGameReference<ChristmasGame>, SceneArt {
   static const perPage = 8;
 
   /// The icons and arrows of the page shown.
   final _page = <TapPic>[];
+  // Stars only change when the game returns to a new map.
+  final _tiles = <int, Painter>{};
 
   static const _icons = <(Painter, double)>[
     (_sleepy, .42),
@@ -271,13 +278,16 @@ class MapScene extends Component with HasGameReference<ChristmasGame> {
       final slot = i - first;
       late final TapPic node;
       node = TapPic(
-        (c) {
-          shape(c, circle(0, 0, 112), const Color(0xFFFFF6E3), line: 9);
-          scaled(icon, k)(c);
-          shape(c, circle(-84, 78, 34), blue, line: 6);
-          text(c, '${i + 1}', -84, 78, 40, white);
-          if (game.done.contains(i)) scaled(star(48), 1, 82, -80)(c);
-        },
+        _tiles.putIfAbsent(
+          i,
+          () => recorded((c) {
+            shape(c, circle(0, 0, 112), const Color(0xFFFFF6E3), line: 9);
+            scaled(icon, k)(c);
+            shape(c, circle(-84, 78, 34), blue, line: 6);
+            text(c, '${i + 1}', -84, 78, 40, white);
+            if (game.done.contains(i)) scaled(star(48), 1, 82, -80)(c);
+          }),
+        ),
         240,
         240,
         k: 1.05,

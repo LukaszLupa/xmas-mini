@@ -9,7 +9,8 @@ import 'levels.dart';
 import 'props.dart';
 
 /// Strings of blinking lights in two random corners of the screen.
-class Garlands extends Component with HasGameReference<ChristmasGame> {
+class Garlands extends Component
+    with HasGameReference<ChristmasGame>, SceneArt {
   Garlands() : super(priority: -1);
 
   final List<(bool right, bool bottom)> corners = ([
@@ -19,6 +20,11 @@ class Garlands extends Component with HasGameReference<ChristmasGame> {
     (true, true),
   ]..shuffle()).sublist(2);
   double _t = 0;
+
+  late final _lights = [
+    for (final color in rainbow)
+      (recorded(bulb(color, 0)), recorded(bulb(color, 1))),
+  ];
 
   static const _swag = 160.0;
 
@@ -64,10 +70,9 @@ class Garlands extends Component with HasGameReference<ChristmasGame> {
       canvas.drawPath(_line, stroke(green, 16));
       canvas.drawPath(_line, stroke(ink, 5));
       for (final (i, at) in _bulbs.indexed) {
-        final glow = lampLit(LampMode.alternate, i, _t) ? 1.0 : 0.0;
-        scaled(bulb(rainbow[i % rainbow.length], glow), .32, at.dx, at.dy)(
-          canvas,
-        );
+        final (off, on) = _lights[i % _lights.length];
+        final light = lampLit(LampMode.alternate, i, _t) ? on : off;
+        scaled(light, .32, at.dx, at.dy)(canvas);
       }
       canvas.restore();
     }

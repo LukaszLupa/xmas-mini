@@ -91,6 +91,7 @@ final _presents = {
 };
 
 class WarehouseLevel extends Level {
+  static const packagesPerTrip = 45;
   static const beltLeft = 230.0;
 
   /// The same for a small and a big sleigh, so a child hits it easily.
@@ -103,7 +104,6 @@ class WarehouseLevel extends Level {
   ];
   final gifts = <GiftPic>[];
   final sleigh = SantaSleigh();
-  late final TapPic sendButton;
   TapPic? tick;
 
   static double lineY(int line) => 270 + 230.0 * line;
@@ -130,29 +130,6 @@ class WarehouseLevel extends Level {
       _show(i, line.gifts.single);
     }
     add(sleigh);
-    add(
-      sendButton = TapPic(
-        _sendIcon,
-        minTouch,
-        minTouch,
-        x: 1180,
-        y: 790,
-        onTap: _send,
-      ),
-    );
-  }
-
-  static void _sendIcon(Canvas c) {
-    shape(c, circle(0, 0, 66), yellow, line: 9);
-    scaled(art.sleigh, .16, -3, 18)(c);
-    final arrow = Path()
-      ..moveTo(0, -8)
-      ..lineTo(0, -44)
-      ..moveTo(-17, -28)
-      ..lineTo(0, -46)
-      ..lineTo(17, -28);
-    c.drawPath(arrow, stroke(ink, 18));
-    c.drawPath(arrow, stroke(white, 9));
   }
 
   GiftPic _show(int line, Gift gift) {
@@ -193,26 +170,17 @@ class WarehouseLevel extends Level {
     pic.removeFromParent();
     sleigh.put(pic.line.color);
     Sound.play('chime');
-  }
-
-  void _send() {
-    if (done || !sleigh.home) return;
-    if (sleigh.load.isEmpty) {
-      sleigh.hop();
-      Sound.play('pop');
-      return;
+    if (sleigh.load.length == packagesPerTrip) {
+      sleigh.send(() {
+        if (tick == null) add(tick = tickButton(finish, 1420, 790));
+      });
     }
-    Sound.play('chime');
-    sleigh.send(() {
-      if (tick == null) add(tick = tickButton(finish, 1420, 790));
-    });
   }
 
   @override
   Hint? nextHint() {
     if (tick case final tick?) return (tick.position, null);
     if (!sleigh.home) return null;
-    if (sleigh.load.length >= 3) return (sendButton.position, null);
     final pic = gifts
         .where((g) => g.gift.slot != null && !g.gift.held)
         .firstOrNull;
@@ -374,7 +342,7 @@ Painter machine(Color color, {bool lit = false}) => (c) {
 };
 
 /// Santa in his sleigh; it grows with every present.
-class SantaSleigh extends Pic {
+class SantaSleigh extends Pic with SceneArt {
   SantaSleigh() : super(_nothing, 560, 400, priority: 15) {
     anchor = Anchor.bottomCenter;
     position = _stand.clone();
@@ -386,6 +354,9 @@ class SantaSleigh extends Pic {
   static const _leave = 1.5, _away = 2.5, _land = 1.5;
   static final _stand = Vector2(1290, 690);
 
+  // The gifts stay between Santa and the front of the sleigh.
+  late final _driver = recorded(scaled(santa, .75, -95, -105));
+  late final _front = recorded(art.sleigh);
   final load = <Color>[];
   double? _t;
   void Function()? _onReturned;
@@ -404,7 +375,7 @@ class SantaSleigh extends Pic {
 
   void _draw(Canvas c) {
     c.translate(0, 62);
-    scaled(santa, .75, -95, -105)(c);
+    _driver(c);
     // From the top, so that lower presents stand in front.
     for (var i = min(load.length, biggest) - 1; i >= 0; i--) {
       scaled(
@@ -414,16 +385,18 @@ class SantaSleigh extends Pic {
         -52 - 36.0 * (i ~/ 4),
       )(c);
     }
-    art.sleigh(c);
+    _front(c);
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-    final rest = _wanted - scale.x;
-    scale = Vector2.all(
-      rest.abs() < .001 ? _wanted : scale.x + rest * min(1, dt * 10),
-    );
+    final target = _wanted;
+    final rest = target - scale.x;
+    if (rest != 0) {
+      final k = rest.abs() < .001 ? target : scale.x + rest * min(1, dt * 10);
+      scale.setValues(k, k);
+    }
     if (_t case final before?) _fly(before, before + dt);
   }
 

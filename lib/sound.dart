@@ -21,16 +21,9 @@ class Sound {
   @visibleForTesting
   static void Function(String name)? onPlay;
 
-  static const _songs = [
-    'jingle_bells',
-    'silent_night',
-    'we_wish_you',
-    'o_tannenbaum',
-  ];
   // Quiet enough that every sound effect stays clearly on top.
   static const _musicVolume = .22;
-  static AudioPlayer? _music;
-  static int _song = 0;
+  static MusicPlaylist? _music;
   static bool _onScreen = false;
 
   static bool get musicWanted => _onScreen && !musicMuted;
@@ -64,10 +57,9 @@ class Sound {
       final music = AudioPlayer();
       await music.setReleaseMode(ReleaseMode.stop);
       await music.setVolume(_musicVolume);
-      await music.setSource(AssetSource('music/${_songs[_song]}.wav'));
-      music.onPlayerComplete.listen((_) => _nextSong());
-      _music = music;
-      await _updateMusic();
+      final playlist = _music = MusicPlaylist(music);
+      music.onPlayerComplete.listen((_) => playlist.next());
+      await playlist.update(musicWanted);
     } catch (e) {
       debugPrint('Sound disabled: $e');
     }
@@ -75,32 +67,14 @@ class Sound {
 
   static void setMusicMuted(bool value) {
     musicMuted = value;
-    _updateMusic();
+    _music?.update(musicWanted);
   }
 
   /// Music plays only while the game is visible.
   static void setOnScreen(bool value) {
     _onScreen = value;
     if (!value) stopGreeting();
-    _updateMusic();
-  }
-
-  static Future<void> _updateMusic() async {
-    try {
-      await (musicWanted ? _music?.resume() : _music?.pause());
-    } catch (e) {
-      debugPrint('Music failed: $e');
-    }
-  }
-
-  static Future<void> _nextSong() async {
-    _song = (_song + 1) % _songs.length;
-    try {
-      await _music?.setSource(AssetSource('music/${_songs[_song]}.wav'));
-    } catch (e) {
-      debugPrint('Music failed: $e');
-    }
-    await _updateMusic();
+    _music?.update(musicWanted);
   }
 
   static void greet() {
@@ -137,5 +111,51 @@ class Sound {
       (_) {},
       onError: (Object e) => debugPrint('Sound failed: $e'),
     );
+  }
+}
+
+/// Defer loading the first track until the game is visible and audible.
+class MusicPlaylist {
+  MusicPlaylist(this._player);
+
+  static const _songs = [
+    'jingle_bells',
+    'silent_night',
+    'we_wish_you',
+    'o_tannenbaum',
+  ];
+
+  final AudioPlayer _player;
+  int _song = 0;
+  bool _ready = false;
+  bool _loading = false;
+  bool _wanted = false;
+
+  Future<void> next() {
+    _song = (_song + 1) % _songs.length;
+    _ready = false;
+    return update(_wanted);
+  }
+
+  Future<void> update(bool wanted) async {
+    _wanted = wanted;
+    if (_loading) return;
+    try {
+      if (!_ready) {
+        if (!wanted) return;
+        _loading = true;
+        try {
+          await _player.setSource(AssetSource('music/${_songs[_song]}.wav'));
+          _ready = true;
+        } finally {
+          _loading = false;
+        }
+        // A parent may have muted the game during the load.
+        if (!_wanted) return;
+      }
+      await (_wanted ? _player.resume() : _player.pause());
+    } catch (e) {
+      debugPrint('Music failed: $e');
+    }
   }
 }

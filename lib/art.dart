@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show PictureRecorder;
 
+import 'package:flame/components.dart' show Component;
 import 'package:flutter/painting.dart';
 
 /// Draws a picture centred on (0, 0).
@@ -105,11 +106,13 @@ Painter silhouette(Painter p, [Color color = const Color(0xFF7C86AD)]) => (c) {
   c.restore();
 };
 
-Painter faded(Painter p, double opacity) => (c) {
-  c.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
-  p(c);
-  c.restore();
-};
+Painter faded(Painter p, double opacity) => opacity == 1
+    ? p
+    : (c) {
+        c.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+        p(c);
+        c.restore();
+      };
 
 Painter scaled(Painter p, double k, [double dx = 0, double dy = 0]) => (c) {
   c.save();
@@ -119,9 +122,44 @@ Painter scaled(Painter p, double k, [double dx = 0, double dy = 0]) => (c) {
   c.restore();
 };
 
+/// Owns the drawings of a single scene. Shared assets use cached() instead.
+mixin SceneArt on Component {
+  final _release = <void Function()>[];
+
+  Painter bitmap(Painter draw, double w, double h, [double k = 2]) =>
+      _bitmap(draw, w, h, k, _release);
+
+  /// Keep vectors sharp during scale animations without rebuilding paths.
+  Painter recorded(Painter draw) {
+    final recorder = PictureRecorder();
+    draw(Canvas(recorder));
+    final picture = recorder.endRecording();
+    _release.add(picture.dispose);
+    return (c) => c.drawPicture(picture);
+  }
+
+  @override
+  void onRemove() {
+    for (final dispose in _release) {
+      dispose();
+    }
+    _release.clear();
+    super.onRemove();
+  }
+}
+
 /// The same picture drawn once into an image [k] times its size, for pictures
 /// too complex to draw from scratch in every frame.
-Painter cached(Painter p, double w, double h, [double k = 2]) {
+Painter cached(Painter p, double w, double h, [double k = 2]) =>
+    _bitmap(p, w, h, k, null);
+
+Painter _bitmap(
+  Painter p,
+  double w,
+  double h,
+  double k,
+  List<void Function()>? release,
+) {
   final recorder = PictureRecorder();
   p(
     Canvas(recorder)
@@ -131,6 +169,7 @@ Painter cached(Painter p, double w, double h, [double k = 2]) {
   final picture = recorder.endRecording();
   final image = picture.toImageSync((w * k).ceil(), (h * k).ceil());
   picture.dispose();
+  release?.add(image.dispose);
   final from = Rect.fromLTWH(0, 0, w * k, h * k);
   final to = Rect.fromCenter(center: Offset.zero, width: w, height: h);
   final paint = Paint()..filterQuality = FilterQuality.medium;

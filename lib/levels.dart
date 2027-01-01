@@ -49,7 +49,8 @@ final levels = <List<Level Function()>>[
 /// The next correct move: where to touch and, for a drag, where to drop.
 typedef Hint = (Vector2 from, Vector2? to);
 
-abstract class Level extends Component with HasGameReference<ChristmasGame> {
+abstract class Level extends Component
+    with HasGameReference<ChristmasGame>, SceneArt {
   int index = 0;
   bool done = false;
   final items = <Item>[];
@@ -67,6 +68,7 @@ abstract class Level extends Component with HasGameReference<ChristmasGame> {
 
   /// What the board picker shows; used only by levels with several boards.
   Painter get picture => (_) {};
+  Painter preview(Painter Function(Painter) reuse) => picture;
   Size get pictureSize => const Size(640, 640);
 
   void build();
@@ -420,10 +422,10 @@ class Shadows extends Level {
     for (var i = 0; i < 3; i++) {
       final x = 370.0 + 440 * i;
       final (target, h) = who[i];
-      add(Pic(silhouette(target), 300, h, x: x, y: 250, k: .9));
+      add(Pic(recorded(silhouette(target)), 300, h, x: x, y: 250, k: .9));
       spots.add(Spot(i, x, 250));
       final (moving, h2) = who[order[i]];
-      addItem(moving, 300, h2, order[i], x, 670, k: .9);
+      addItem(recorded(moving), 300, h2, order[i], x, 670, k: .9);
     }
   }
 }
@@ -505,17 +507,19 @@ class FeedReindeer extends Level {
 
   @override
   void build() {
+    final deerArt = recorded(reindeer);
+    final shadow = recorded(silhouette(carrot, const Color(0xFFB4BFDD)));
     for (var i = 0; i < 3; i++) {
       final x = 300.0 + 500 * i;
-      final deer = Pic(reindeer, 300, 380, x: x, y: 290, k: .9);
+      final deer = Pic(deerArt, 300, 380, x: x, y: 290, k: .9);
       _deer.add(deer);
       add(deer);
       add(
         Pic(
-          (c) {
+          recorded((c) {
             shape(c, circle(0, 0, 40), blue, line: 6);
             text(c, '${i + 1}', 0, 0, 50, white);
-          },
+          }),
           80,
           80,
           x: x + 150,
@@ -524,15 +528,7 @@ class FeedReindeer extends Level {
       );
       for (var n = 0; n <= i; n++) {
         final cx = x + (n - i / 2) * 120;
-        add(
-          Pic(
-            silhouette(carrot, const Color(0xFFB4BFDD)),
-            90,
-            150,
-            x: cx,
-            y: 560,
-          ),
-        );
+        add(Pic(shadow, 90, 150, x: cx, y: 560));
         spots.add(Spot('carrot', cx, 560, radius: 170));
       }
     }
@@ -652,7 +648,7 @@ class Jigsaw extends Level {
 
   @override
   void build() {
-    final image = cached(picture, 640, 640);
+    final image = bitmap(picture, 640, 640);
     final w = 640 / cols, h = 640 / rows;
     double left(int i) => -320 + w * (i % cols);
     double top(int i) => -320 + h * (i ~/ cols);

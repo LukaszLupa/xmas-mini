@@ -387,7 +387,7 @@ class FindSanta extends Level {
   late final List<Placed> things = _arrange();
 
   late final Pic _santa = Pic(
-    santa,
+    recorded(santa),
     300,
     400,
     x: scene.santa.x,
@@ -449,12 +449,16 @@ class FindSanta extends Level {
 
   /// Without Santa: a thumbnail must not give him away.
   @override
-  Painter get picture => framed(1600, 900, white, (c) {
-    scene.back(c);
-    for (final (prop, x, base, k) in things) {
-      scaled(prop.$1, k, x - 800, base - prop.$3 * k / 2 - 450)(c);
-    }
-  });
+  Painter get picture => preview((draw) => draw);
+
+  @override
+  Painter preview(Painter Function(Painter) reuse) =>
+      framed(1600, 900, white, (c) {
+        scene.back(c);
+        for (final (prop, x, base, k) in things) {
+          scaled(reuse(prop.$1), k, x - 800, base - prop.$3 * k / 2 - 450)(c);
+        }
+      });
   @override
   Size get pictureSize => const Size(1600, 900);
 
@@ -463,7 +467,7 @@ class FindSanta extends Level {
     final size = _everything.size;
     add(
       Pic(
-        cached(scene.back, size.width, size.height, 1.2),
+        bitmap(scene.back, size.width, size.height, 1.2),
         size.width,
         size.height,
         x: 800,
@@ -472,13 +476,14 @@ class FindSanta extends Level {
     );
     final images = <Painter, Painter>{};
     final pics = <Pic>[];
+    final santaIndex = things.takeWhile((t) => t.$3 <= _santaBase).length;
     for (final (prop, x, base, k) in things) {
       final (painter, w, h) = prop;
-      if (pics.length == things.where((t) => t.$3 <= _santaBase).length) {
+      if (pics.length == santaIndex) {
         add(_santa);
       }
       final pic = Pic(
-        images.putIfAbsent(painter, () => cached(painter, w + 20, h + 20, 1)),
+        images.putIfAbsent(painter, () => bitmap(painter, w + 20, h + 20, 1)),
         w,
         h,
         x: x,

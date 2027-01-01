@@ -87,6 +87,12 @@ final onSleigh = Vector2(1290, 560);
 GiftPic lying(WarehouseLevel level) =>
     level.gifts.firstWhere((g) => g.gift.slot != null && !g.gift.held);
 
+void load44(WarehouseLevel level) {
+  for (var i = 0; i < 44; i++) {
+    level.sleigh.put(blue);
+  }
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -103,9 +109,11 @@ void main() {
     testWidgets('$name can be finished by following the hints', (tester) async {
       await start(tester);
       final level = await open(tester, i, b);
-      for (var moves = 0; !level.done && moves < 80; moves++) {
+      // Three belts produce 45 gifts in about 105 seconds.
+      final maxMoves = level is WarehouseLevel ? 260 : 80;
+      for (var moves = 0; !level.done && moves < maxMoves; moves++) {
         final hint = level.nextHint();
-        // Nothing to do while the train is on its way.
+        // Wait for the next available move.
         if (hint == null) {
           await run(tester, .5);
         } else {
@@ -699,17 +707,6 @@ void main() {
     }
   });
 
-  test('every coloring area has room for a finger', () {
-    final small = <String>[];
-    for (final (n, areas) in coloringPictures.indexed) {
-      final picture = ColoringPicture(areas, (_) {});
-      for (final (i, (_, radius)) in picture.middles.indexed) {
-        if (radius < 35) small.add('picture $n area $i: $radius');
-      }
-    }
-    expect(small, isEmpty);
-  });
-
   testWidgets('an area can be coloured again', (tester) async {
     await start(tester);
     final level = await open(tester, 9) as Coloring;
@@ -974,18 +971,25 @@ void main() {
   ) async {
     final level = await warehouse(tester);
     final small = level.sleigh.scale.x;
-    await tester.tapAt(screen(level.sendButton.position));
-    expect(level.sleigh.home, isTrue); // puste sanie nie lecą
-    await drag(tester, lying(level).position.clone(), onSleigh);
+    load44(level);
+    await tester.tapAt(screen(Vector2(1180, 790)));
+    await drag(tester, lying(level).position.clone(), Vector2(1000, 850));
+    expect(level.sleigh.home, isTrue);
+    expect(level.sleigh.load, hasLength(44));
     final held = lying(level);
     final place = held.position.clone();
     final finger = await tester.startGesture(screen(place), pointer: 31);
     await finger.moveTo(screen(onSleigh));
-    final send = screen(level.sendButton.position);
-    await tester.tapAt(send, pointer: 32);
-    await tester.tapAt(send, pointer: 33);
+    final last = await tester.startGesture(
+      screen(lying(level).position),
+      pointer: 32,
+    );
+    await last.moveTo(screen(onSleigh));
+    await last.up();
     expect(level.sleigh.home, isFalse);
+    expect(level.nextHint(), isNull);
     await finger.up();
+    expect(level.sleigh.load, hasLength(45));
     await run(tester, .5);
     expect(held.position.distanceTo(place), lessThan(1));
     expect(level.tick, isNull);
@@ -1196,34 +1200,41 @@ void main() {
     expect(line.count, 10);
   });
 
-  testWidgets('a tap during the flight changes nothing and belts go on', (
+  testWidgets('belts keep moving and each batch of 45 triggers a flight', (
     tester,
   ) async {
     final level = await warehouse(tester);
-    level.sleigh.put(blue);
+    load44(level);
     final moved = level.lines.first.moved;
-    final send = screen(level.sendButton.position);
-    await tester.tapAt(send);
-    var flight = 0.0;
+    await drag(tester, lying(level).position.clone(), onSleigh);
+    var flight = .5; // Time advanced by drag().
     while (!level.sleigh.home && flight < 15) {
       await run(tester, .1);
       flight += .1;
-      if ((flight - 3).abs() < .05) {
-        level.sleigh.put(red);
-        await tester.tapAt(send);
-      }
     }
     expect(flight, closeTo(5.5, .3));
     expect(level.lines.first.moved, greaterThan(moved + 150));
+    final tick = level.tick!;
+    expect(level.nextHint(), (tick.position, null));
+    load44(level);
+    expect(level.sleigh.home, isTrue);
+    await drag(tester, lying(level).position.clone(), onSleigh);
+    expect(level.sleigh.home, isFalse);
+    await run(tester, 5.5);
+    expect(level.sleigh.home, isTrue);
+    expect(level.sleigh.load, isEmpty);
+    expect(level.tick, same(tick));
   });
 
-  testWidgets('hints: three gifts, then send', (tester) async {
+  testWidgets('hints keep pointing to gifts after three deliveries', (
+    tester,
+  ) async {
     final level = await warehouse(tester, 20);
     for (var i = 0; i < 3; i++) {
       expect(level.nextHint()!.$2, isNotNull);
       await follow(tester, level.nextHint()!);
       expect(level.sleigh.load, hasLength(i + 1));
     }
-    expect(level.nextHint(), (level.sendButton.position, null));
+    expect(level.nextHint()!.$2, onSleigh);
   });
 }

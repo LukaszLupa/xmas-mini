@@ -343,7 +343,7 @@ class _TrackItem extends Item {
 class _Land extends Pic with Touchable {
   _Land(this.level)
     : super(
-        cached(_ground(level.railway), _w + 40, _h + 40),
+        level.bitmap(_ground(level.railway), _w + 40, _h + 40),
         _w,
         _h,
         x: TrainLevel.left + _w / 2,

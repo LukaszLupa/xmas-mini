@@ -97,7 +97,7 @@ class Stickers extends Level {
 
   @override
   void build() {
-    final image = cached(picture, 1060, 800, 1.5);
+    final image = bitmap(picture, 1060, 800, 1.5);
     add(
       Pic(
         (c) {
@@ -112,7 +112,7 @@ class Stickers extends Level {
     );
     for (var i = 0; i < board.stickers.length; i++) {
       final item = _Sticker(
-        cached(_sticker(board.stickers[i]), 170, 170),
+        bitmap(_sticker(board.stickers[i]), 170, 170),
         onDrop: _stick,
         x: i.isEven ? 1348 : 1508,
         y: 100 + 175.0 * (i ~/ 2),
@@ -124,12 +124,21 @@ class Stickers extends Level {
 
   /// A white rim makes the picture look cut out of paper.
   static Painter _sticker(Painter p) => (c) {
-    final rim = silhouette(p, white);
-    for (var i = 0; i < 12; i++) {
-      final d = Offset.fromDirection(i * pi / 6, 7);
-      scaled(rim, 1, d.dx, d.dy)(c);
-    }
-    p(c);
+    // Reuse the same paths for all twelve offsets of the paper edge.
+    final recorder = PictureRecorder();
+    p(Canvas(recorder));
+    final picture = recorder.endRecording();
+    silhouette((canvas) {
+      for (var i = 0; i < 12; i++) {
+        final d = Offset.fromDirection(i * pi / 6, 7);
+        canvas.save();
+        canvas.translate(d.dx, d.dy);
+        canvas.drawPicture(picture);
+        canvas.restore();
+      }
+    }, white)(c);
+    c.drawPicture(picture);
+    picture.dispose();
   };
 
   void _stick(Item item) {

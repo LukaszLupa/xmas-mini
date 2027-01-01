@@ -6,7 +6,7 @@ i czytania, cele min. 2 cm, dotknięcie i przeciągnięcie) nadal obowiązują.
 
 ## Cel
 Dziecko w wieku 2-4 lat przenosi prezenty z trzech taśm do sań Mikołaja, patrzy, jak sanie rosną,
-i wysyła Mikołaja do dzieci. Bawi się tak długo, jak chce.
+i obserwuje odlot Mikołaja po załadowaniu 45. prezentu. Bawi się tak długo, jak chce.
 
 ## Ustalenia użytkownika
 - 3 linie: niebieska, czerwona i zielona. Każda ma jedną taśmę z prezentami w swoim kolorze.
@@ -14,8 +14,8 @@ i wysyła Mikołaja do dzieci. Bawi się tak długo, jak chce.
 - Każda taśma wychodzi z maszyny z lampką awaryjną.
 - Na końcu taśmy prezenty spadają na ziemię, do strefy otoczonej białą linią. Strefa mieści 10 prezentów.
 - Lampka mruga, gdy w strefie jest już 5 prezentów.
-- Sanie rosną z każdym prezentem.
-- Gracz wysyła Mikołaja: sanie wylatują z ekranu, wracają po 2-3 s i można je ładować od nowa.
+- Sanie rosną przez pierwsze 15 prezentów.
+- Po każdych 45 prezentach Mikołaj automatycznie odlatuje i wraca z pustymi saniami.
 - W tle jest magazyn z chodzącymi elfami (NPC). Niektóre niosą prezenty.
 - Zielony ✓ pojawia się po pierwszym powrocie sań. Dziecko samo kończy poziom.
 - Prezenty spadają na stałe miejsca w strefie, bez silnika fizyki.
@@ -27,7 +27,7 @@ i wysyła Mikołaja do dzieci. Bawi się tak długo, jak chce.
 [maszyna 💡]══ niebieska ══▶ ┌ 10 miejsc ┐
 [maszyna 💡]══ czerwona ═══▶ ┌ 10 miejsc ┐      🎅 sanie
 [maszyna 💡]══ zielona ════▶ ┌ 10 miejsc ┐
-                                             [wyślij] [✓]
+                                                      [✓]
 ```
 
 ## Zasady (propozycje wykonawcy)
@@ -51,13 +51,13 @@ i wysyła Mikołaja do dzieci. Bawi się tak długo, jak chce.
 - Rosną płynnie przez pierwsze 15 prezentów, potem zostają największe, żeby zmieścić się na ekranie.
   Kolejne prezenty nadal można dokładać.
 - Prezenty widać w saniach w kolorach, w jakich zostały włożone; powyżej 15 sterta już się nie zmienia.
-- Przycisk z obrazkiem lecących sań wysyła Mikołaja. Puste sanie nie lecą, Mikołaj tylko podskakuje.
+- Przyjęcie 45. prezentu natychmiast rozpoczyna lot. Nie ma przycisku wysyłania.
 - Sanie wylatują w prawo i w górę. Po ok. 2,5 s poza ekranem wracają puste i w początkowym rozmiarze.
-- W czasie lotu taśmy działają dalej, a przycisk wysyłania nie reaguje.
+- W czasie lotu taśmy działają dalej.
 
 **Zakończenie i podpowiedzi**
 - ✓ pojawia się po pierwszym powrocie sań i zostaje. Kończy poziom konfetti, gwiazdką i powrotem na mapę.
-- Rączka pokazuje kolejno: przeciągnięcie 3 prezentów, wysłanie, a po powrocie sań ✓.
+- Rączka wskazuje przeciąganie prezentów do sań aż do pierwszego odlotu. Po powrocie wskazuje ✓.
 
 **Elfy**
 - 5 elfów chodzi w tle w obie strony, 2 z nich niosą prezenty. Nie reagują na dotyk i nie zasłaniają gry.
@@ -83,7 +83,7 @@ Sortowanie kolorów, punkty, licznik prezentów, przyspieszanie taśm, zapisywan
 
 ## Sprawdzenie
 - Testy zasad: strefa nigdy nie przekracza 10, pełna zatrzymuje tylko swoją taśmę, lampka mruga od 5.
-- Testy gry: chybiony prezent wraca, sanie rosną, po powrocie są puste i małe, ✓ pojawia się dopiero po powrocie,
+- Testy gry: chybiony prezent wraca, sanie rosną i odlatują po każdej partii 45 prezentów, po powrocie są puste i małe, ✓ pojawia się dopiero po powrocie,
   poziom da się przejść według podpowiedzi.
 - Zrzuty na tablecie i telefonie: początek, 3 pełne strefy z największymi saniami oraz mapa z 16 ikonami.
 

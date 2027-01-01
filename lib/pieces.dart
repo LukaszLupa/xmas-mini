@@ -309,7 +309,7 @@ class Hand extends PositionComponent {
   void render(Canvas canvas) => hand(canvas);
 }
 
-class Background extends Component {
+class Background extends Component with HasVisibility {
   Background() : super(priority: -10);
 
   static const _all = Rect.fromLTWH(-1000, -1000, 3600, 2900);
@@ -332,7 +332,7 @@ class Background extends Component {
   }
 }
 
-class Snow extends Component {
+class Snow extends Component with HasVisibility {
   Snow() : super(priority: -5);
 
   final _random = Random();
