@@ -18,6 +18,7 @@ void main() {
   for (final (name, size) in const [
     ('tablet', Size(1280, 800)),
     ('phone', Size(915, 412)),
+    ('store', Size(1920, 1080)), // Google Play wants 16:9 screenshots
   ]) {
     testWidgets('render boards on a $name', (tester) async {
       // ignore: invalid_use_of_visible_for_testing_member
