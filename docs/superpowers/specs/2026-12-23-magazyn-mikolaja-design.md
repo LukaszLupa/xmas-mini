@@ -6,7 +6,7 @@ i czytania, cele min. 2 cm, dotknięcie i przeciągnięcie) nadal obowiązują.
 
 ## Cel
 Dziecko w wieku 2-4 lat przenosi prezenty z trzech taśm do sań Mikołaja, patrzy, jak sanie rosną,
-i obserwuje odlot Mikołaja po załadowaniu 45. prezentu. Bawi się tak długo, jak chce.
+i obserwuje odlot Mikołaja po załadowaniu 16. prezentu. Bawi się tak długo, jak chce.
 
 ## Ustalenia użytkownika
 - 3 linie: niebieska, czerwona i zielona. Każda ma jedną taśmę z prezentami w swoim kolorze.
@@ -14,8 +14,8 @@ i obserwuje odlot Mikołaja po załadowaniu 45. prezentu. Bawi się tak długo, 
 - Każda taśma wychodzi z maszyny z lampką awaryjną.
 - Na końcu taśmy prezenty spadają na ziemię, do strefy otoczonej białą linią. Strefa mieści 10 prezentów.
 - Lampka mruga, gdy w strefie jest już 5 prezentów.
-- Sanie rosną przez pierwsze 15 prezentów.
-- Po każdych 45 prezentach Mikołaj automatycznie odlatuje i wraca z pustymi saniami.
+- Sanie rosną przez 16 prezentów.
+- Po każdych 16 prezentach Mikołaj automatycznie odlatuje i wraca z pustymi saniami.
 - W tle jest magazyn z chodzącymi elfami (NPC). Niektóre niosą prezenty.
 - Zielony ✓ pojawia się po pierwszym powrocie sań. Dziecko samo kończy poziom.
 - Prezenty spadają na stałe miejsca w strefie, bez silnika fizyki.
@@ -48,10 +48,9 @@ i obserwuje odlot Mikołaja po załadowaniu 45. prezentu. Bawi się tak długo, 
 - Sanie przyjmują każdy kolor. Podczas lotu niczego nie przyjmują, a upuszczony prezent wraca.
 
 **Sanie**
-- Rosną płynnie przez pierwsze 15 prezentów, potem zostają największe, żeby zmieścić się na ekranie.
-  Kolejne prezenty nadal można dokładać.
-- Prezenty widać w saniach w kolorach, w jakich zostały włożone; powyżej 15 sterta już się nie zmienia.
-- Przyjęcie 45. prezentu natychmiast rozpoczyna lot. Nie ma przycisku wysyłania.
+- Rosną płynnie przez 16 prezentów.
+- W saniach widać wszystkie prezenty, w kolorach, w jakich zostały włożone.
+- Przyjęcie 16. prezentu natychmiast rozpoczyna lot. Nie ma przycisku wysyłania.
 - Sanie wylatują w prawo i w górę. Po ok. 2,5 s poza ekranem wracają puste i w początkowym rozmiarze.
 - W czasie lotu taśmy działają dalej.
 
@@ -83,7 +82,7 @@ Sortowanie kolorów, punkty, licznik prezentów, przyspieszanie taśm, zapisywan
 
 ## Sprawdzenie
 - Testy zasad: strefa nigdy nie przekracza 10, pełna zatrzymuje tylko swoją taśmę, lampka mruga od 5.
-- Testy gry: chybiony prezent wraca, sanie rosną i odlatują po każdej partii 45 prezentów, po powrocie są puste i małe, ✓ pojawia się dopiero po powrocie,
+- Testy gry: chybiony prezent wraca, sanie rosną i odlatują po każdej partii 16 prezentów, po powrocie są puste i małe, ✓ pojawia się dopiero po powrocie,
   poziom da się przejść według podpowiedzi.
 - Zrzuty na tablecie i telefonie: początek, 3 pełne strefy z największymi saniami oraz mapa z 16 ikonami.
 

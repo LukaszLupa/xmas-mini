@@ -91,7 +91,7 @@ final _presents = {
 };
 
 class WarehouseLevel extends Level {
-  static const packagesPerTrip = 45;
+  static const packagesPerTrip = 16;
   static const beltLeft = 230.0;
 
   /// The same for a small and a big sleigh, so a child hits it easily.
@@ -350,7 +350,6 @@ class SantaSleigh extends Pic with SceneArt {
     painter = _draw;
   }
 
-  static const biggest = 15;
   static const _leave = 1.5, _away = 2.5, _land = 1.5;
   static final _stand = Vector2(1290, 690);
 
@@ -362,7 +361,7 @@ class SantaSleigh extends Pic with SceneArt {
   void Function()? _onReturned;
 
   bool get home => _t == null;
-  double get _wanted => .5 + .5 * min(load.length, biggest) / biggest;
+  double get _wanted => .5 + .5 * load.length / WarehouseLevel.packagesPerTrip;
 
   static void _nothing(Canvas c) {}
 
@@ -377,7 +376,7 @@ class SantaSleigh extends Pic with SceneArt {
     c.translate(0, 62);
     _driver(c);
     // From the top, so that lower presents stand in front.
-    for (var i = min(load.length, biggest) - 1; i >= 0; i--) {
+    for (var i = load.length - 1; i >= 0; i--) {
       scaled(
         _presents[load[i]]!,
         .42,

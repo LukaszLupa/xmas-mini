@@ -87,8 +87,8 @@ final onSleigh = Vector2(1290, 560);
 GiftPic lying(WarehouseLevel level) =>
     level.gifts.firstWhere((g) => g.gift.slot != null && !g.gift.held);
 
-void load44(WarehouseLevel level) {
-  for (var i = 0; i < 44; i++) {
+void load15(WarehouseLevel level) {
+  for (var i = 0; i < 15; i++) {
     level.sleigh.put(blue);
   }
 }
@@ -109,8 +109,8 @@ void main() {
     testWidgets('$name can be finished by following the hints', (tester) async {
       await start(tester);
       final level = await open(tester, i, b);
-      // Three belts produce 45 gifts in about 105 seconds.
-      final maxMoves = level is WarehouseLevel ? 260 : 80;
+      // Three belts produce 16 gifts in about 35 seconds.
+      final maxMoves = level is WarehouseLevel ? 120 : 80;
       for (var moves = 0; !level.done && moves < maxMoves; moves++) {
         final hint = level.nextHint();
         // Wait for the next available move.
@@ -971,11 +971,11 @@ void main() {
   ) async {
     final level = await warehouse(tester);
     final small = level.sleigh.scale.x;
-    load44(level);
+    load15(level);
     await tester.tapAt(screen(Vector2(1180, 790)));
     await drag(tester, lying(level).position.clone(), Vector2(1000, 850));
     expect(level.sleigh.home, isTrue);
-    expect(level.sleigh.load, hasLength(44));
+    expect(level.sleigh.load, hasLength(15));
     final held = lying(level);
     final place = held.position.clone();
     final finger = await tester.startGesture(screen(place), pointer: 31);
@@ -989,7 +989,7 @@ void main() {
     expect(level.sleigh.home, isFalse);
     expect(level.nextHint(), isNull);
     await finger.up();
-    expect(level.sleigh.load, hasLength(45));
+    expect(level.sleigh.load, hasLength(16));
     await run(tester, .5);
     expect(held.position.distanceTo(place), lessThan(1));
     expect(level.tick, isNull);
@@ -1021,20 +1021,27 @@ void main() {
     expect(level.sleigh.load, hasLength(2));
   });
 
-  testWidgets('a big sleigh still takes gifts but stops growing', (
+  testWidgets('the sleigh grows up to the sixteenth gift', (tester) async {
+    final level = await warehouse(tester);
+    load15(level);
+    await run(tester, 1);
+    expect(level.sleigh.scale.x, closeTo(.5 + .5 * 15 / 16, .01));
+    await drag(tester, lying(level).position.clone(), onSleigh);
+    await run(tester, .5);
+    expect(level.sleigh.scale.x, closeTo(1, .01));
+  });
+
+  testWidgets('the sleigh keeps the colours in the order of adding', (
     tester,
   ) async {
-    final level = await warehouse(tester);
-    for (var i = 0; i < 15; i++) {
-      level.sleigh.put(red);
+    final level = await warehouse(tester, 10);
+    for (final color in [green, blue, red]) {
+      final gift = level.gifts.firstWhere(
+        (g) => g.gift.slot != null && g.line.color == color,
+      );
+      await drag(tester, gift.position.clone(), onSleigh);
     }
-    await run(tester, 1);
-    final big = level.sleigh.scale.x;
-    expect(big, closeTo(1, .01));
-    await drag(tester, lying(level).position.clone(), onSleigh);
-    await run(tester, 1);
-    expect(level.sleigh.load, hasLength(16));
-    expect(level.sleigh.scale.x, big);
+    expect(level.sleigh.load, [green, blue, red]);
   });
 
   testWidgets('five elves walk both ways, two with gifts', (tester) async {
@@ -1200,11 +1207,11 @@ void main() {
     expect(line.count, 10);
   });
 
-  testWidgets('belts keep moving and each batch of 45 triggers a flight', (
+  testWidgets('belts keep moving and each batch of 16 triggers a flight', (
     tester,
   ) async {
     final level = await warehouse(tester);
-    load44(level);
+    load15(level);
     final moved = level.lines.first.moved;
     await drag(tester, lying(level).position.clone(), onSleigh);
     var flight = .5; // Time advanced by drag().
@@ -1216,7 +1223,7 @@ void main() {
     expect(level.lines.first.moved, greaterThan(moved + 150));
     final tick = level.tick!;
     expect(level.nextHint(), (tick.position, null));
-    load44(level);
+    load15(level);
     expect(level.sleigh.home, isTrue);
     await drag(tester, lying(level).position.clone(), onSleigh);
     expect(level.sleigh.home, isFalse);

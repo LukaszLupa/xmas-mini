@@ -81,9 +81,9 @@ void main() {
           await shot('${i + 1}-${b + 1}');
         }
       }
-      // Still level 16: three full zones and the biggest sleigh.
+      // Still level 16: three full zones and a full sleigh.
       final warehouse = game.scene! as WarehouseLevel;
-      for (var i = 0; i < 15; i++) {
+      for (var i = 0; i < 16; i++) {
         warehouse.sleigh.put([red, green, blue][i % 3]);
       }
       await wait(90);
