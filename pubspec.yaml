@@ -1,7 +1,7 @@
 name: swiateczna_przygoda
 description: "Świąteczna gra-łamigłówka dla dzieci w wieku 2-4 lat."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.3
