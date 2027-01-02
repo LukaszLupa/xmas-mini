@@ -215,7 +215,14 @@ class WakeSnowmen extends Level {
 }
 
 class _TreeSpot extends Spot {
-  _TreeSpot(super.key, super.x, super.y) : super(capacity: 8, itemScale: .9);
+  _TreeSpot(
+    super.key,
+    super.x,
+    super.y, {
+    super.capacity = 8,
+    super.itemScale = .9,
+    super.priority,
+  });
 
   /// Where the hand shows to hang a bauble, clear of the lamps.
   static final hints = [
@@ -253,25 +260,60 @@ bool lampLit(LampMode mode, int i, double t) => switch (mode) {
   LampMode.chase => (t / .5).floor() % rainbow.length == i,
 };
 
-/// A tree lamp; a tap gives it the next colour of the rainbow.
-class Lamp extends Pic with Touchable {
-  Lamp(this.color, this.lit, {super.x, super.y})
-    : super(bulb(rainbow[color], 1), minTouch, minTouch, priority: 6);
+/// A tree lamp: dragged like a bauble, while a tap gives it the next colour
+/// of the rainbow.
+class Lamp extends Item {
+  Lamp(this.color, this.lit, {required super.onDrop, super.x, super.y})
+    : super(
+        bulb(rainbow[color], 1),
+        minTouch,
+        minTouch,
+        itemKey: 'lamp',
+        movable: true,
+      );
 
   int color;
+
+  /// Whether it shines while on the tree; in the tray it always does.
   final bool Function() lit;
   double _glow = 1;
 
+  /// How far a finger may wobble and still mean a tap.
+  static const _slop = 20.0;
+  final _touch = Vector2.zero();
+  final _from = Vector2.zero();
+  Spot? _was;
+  bool _dragged = false;
+
   @override
   void down(Vector2 p) {
+    _touch.setFrom(p);
+    _from.setFrom(position);
+    _was = spot;
+    _dragged = false;
+    super.down(p);
+  }
+
+  @override
+  void move(Vector2 p) {
+    _dragged = _dragged || p.distanceTo(_touch) > _slop;
+    super.move(p);
+  }
+
+  @override
+  void up() {
+    if (_dragged) return super.up();
     color = (color + 1) % rainbow.length;
-    Sound.play('pop');
+    spot = _was;
+    spot?.used++;
+    settle(_from.clone(), spot?.itemScale ?? trayScale, spot?.priority ?? 10);
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-    _glow = (_glow + (lit() ? dt : -dt) * 4).clamp(0, 1);
+    final on = spot == null || lit();
+    _glow = (_glow + (on ? dt : -dt) * 4).clamp(0, 1);
   }
 
   @override
@@ -287,16 +329,6 @@ class DressTree extends Level {
   bool lightsOn = true;
   LampMode mode = LampMode.steady;
   double _time = 0;
-
-  static const _lampsAt = [
-    (1000.0, 250.0),
-    (915.0, 395.0),
-    (1085.0, 395.0),
-    (845.0, 545.0),
-    (1000.0, 545.0),
-    (1155.0, 545.0),
-    (1000.0, 695.0),
-  ];
 
   @override
   void update(double dt) {
@@ -363,7 +395,11 @@ class DressTree extends Level {
   @override
   void build() {
     add(Pic(tree, 600, 760, x: 1000, y: 465));
-    spots.add(_TreeSpot('bauble', 1000, 465));
+    // The baubles come first: only they are needed for the tick.
+    spots.addAll([
+      _TreeSpot('bauble', 1000, 465),
+      _TreeSpot('lamp', 1000, 465, capacity: 7, itemScale: 1, priority: 6),
+    ]);
     const colors = [...rainbow, Color(0xFFFF7BAC)];
     for (var i = 0; i < colors.length; i++) {
       addItem(
@@ -377,12 +413,14 @@ class DressTree extends Level {
         movable: true,
       );
     }
-    for (final (i, (x, y)) in _lampsAt.indexed) {
-      final lamp = Lamp(
+    for (var i = 0; i < rainbow.length; i++) {
+      late final Lamp lamp;
+      lamp = Lamp(
         i,
         () => lightsOn && lampLit(mode, i, _time),
-        x: x,
-        y: y,
+        onDrop: _drop,
+        x: i.isEven ? 1360 : 1500,
+        y: 130 + 145.0 * (i ~/ 2),
       );
       lamps.add(lamp);
       add(lamp);
@@ -392,15 +430,18 @@ class DressTree extends Level {
         _powerIcon,
         minTouch,
         minTouch,
-        x: 1450,
-        y: 330,
+        x: 1360,
+        y: 730,
         onTap: _toggleLights,
       ),
-      TapPic(_modeIcon, minTouch, minTouch, x: 1450, y: 540, onTap: _nextMode),
+      TapPic(_modeIcon, minTouch, minTouch, x: 1500, y: 730, onTap: _nextMode),
     ]);
   }
 
   // The child ends the level, so there is time to play with the tree.
+  @override
+  bool get complete => spots.first.isFull;
+
   @override
   void filled() {
     if (_tick == null) add(_tick = tickButton(finish, 1500, 565));
@@ -420,7 +461,7 @@ class DressTree extends Level {
   @override
   void celebrate() {
     // Nothing may fly back to the tray during the confetti.
-    for (final item in items) {
+    for (final item in [...items, ...lamps]) {
       item.movable = false;
     }
     add(Pic(star(64), 130, 130, x: 1000, y: 120, priority: 20)..hop());

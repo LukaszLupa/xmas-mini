@@ -236,8 +236,8 @@ void main() {
     final lamp = level.lamps.last;
     await tester.tapAt(screen(lamp.position));
     expect(lamp.color, 0);
-    final power = screen(Vector2(1450, 330));
-    final modes = screen(Vector2(1450, 540));
+    final power = screen(Vector2(1360, 730));
+    final modes = screen(Vector2(1500, 730));
     await tester.tapAt(power);
     expect(level.lightsOn, isFalse);
     await tester.tapAt(modes);
@@ -247,6 +247,29 @@ void main() {
       await tester.tapAt(modes);
     }
     expect(level.mode, LampMode.steady);
+  });
+
+  testWidgets('lamps are hung, moved, tapped and taken off', (tester) async {
+    await start(tester);
+    final level = await open(tester, 1) as DressTree;
+    final lamp = level.lamps.first;
+    final lift = Vector2(0, -30);
+    expect(lamp.spot, isNull);
+    await drag(tester, lamp.home, Vector2(950, 500));
+    expect(lamp.position.distanceTo(Vector2(950, 500) + lift), lessThan(1));
+    await drag(tester, lamp.position.clone(), Vector2(1050, 600));
+    final at = lamp.position.clone();
+    expect(at.distanceTo(Vector2(1050, 600) + lift), lessThan(1));
+    final finger = await tester.startGesture(screen(at));
+    await finger.moveTo(screen(at + Vector2(8, 8)));
+    await finger.up();
+    await run(tester, .5);
+    expect(lamp.color, 1);
+    expect(lamp.spot, isNotNull);
+    expect(lamp.position.distanceTo(at), lessThan(1));
+    await drag(tester, at, Vector2(700, 300));
+    expect(lamp.spot, isNull);
+    expect(lamp.position.distanceTo(lamp.home), lessThan(1));
   });
 
   testWidgets('baubles stay where dropped, move and come off', (tester) async {
@@ -269,11 +292,14 @@ void main() {
   testWidgets('the tick appears once and locks the tree', (tester) async {
     await start(tester);
     final level = await open(tester, 1) as DressTree;
+    final before = level.children.whereType<TapPic>().length;
+    await drag(tester, level.lamps.first.home, Vector2(1000, 500));
     for (var i = 0; i < 8; i++) {
       await follow(tester, level.nextHint()!);
     }
     final item = level.items.last;
     final count = level.children.whereType<TapPic>().length;
+    expect(count, before + 1);
     await drag(tester, item.position.clone(), Vector2(700, 300));
     expect(item.spot, isNull);
     await drag(tester, item.home, Vector2(1000, 500));
