@@ -841,6 +841,17 @@ class Pairs extends Level {
   }
 }
 
+/// From the front of the sleigh to the reindeer's collar; 260 x 120.
+void reins(Canvas c) {
+  for (final y in [-38.0, -20.0]) {
+    final rein = Path()
+      ..moveTo(-115, y)
+      ..quadraticBezierTo(0, 20, 115, 35);
+    c.drawPath(rein, stroke(ink, 14));
+    c.drawPath(rein, stroke(brown, 7));
+  }
+}
+
 /// A row of six presents that repeats a pattern, and the tray for its two
 /// missing ends: both answers and one colour that is not in the row.
 ({List<Color> row, List<Color> tray}) sleighPuzzle(Random random) {
@@ -885,6 +896,7 @@ class SleighPattern extends Level {
     _team.addAll([
       Pic(santa, 300, 400, x: 600, y: 415, k: .75),
       Pic(sleigh, 560, 300, x: 620, y: 520, priority: 3),
+      Pic(reins, 260, 120, x: 905, y: 500),
       Pic(reindeer, 300, 380, x: 1060, y: 490, k: .75),
     ]);
     addAll(_team);

@@ -71,7 +71,7 @@ void main() {
       await wait(.1);
       await shot('map-iris');
       await wait(1);
-      for (final i in [1, 9, 10, 11, 12, 13, 14, 15]) {
+      for (final i in [1, 8, 9, 10, 11, 12, 13, 14, 15]) {
         if (levels[i].length > 1) {
           game.openLevel(i);
           await shot('${i + 1}-picker');
