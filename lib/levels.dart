@@ -897,7 +897,15 @@ class SleighPattern extends Level {
   void celebrate() {
     final fly = Vector2(1500, -500);
     final placedItems = items.where((i) => i.spot != null);
-    for (final p in [..._row, ...placedItems]) {
+    // Tray leftovers fly as plain pictures, which no finger can drop back.
+    final leftovers = [
+      for (final i in items.where((i) => i.spot == null))
+        Pic(i.painter, i.size.x / i.k, i.size.y / i.k, x: i.x, y: i.y, k: i.k)
+          ..scale = i.scale.clone(),
+    ];
+    items.where((i) => i.spot == null).forEach(remove);
+    addAll(leftovers);
+    for (final p in [..._row, ...placedItems, ...leftovers]) {
       p.priority = 2;
       p.add(
         ScaleEffect.to(

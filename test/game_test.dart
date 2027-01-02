@@ -549,6 +549,37 @@ void main() {
     expect(game.scene, isA<Level>());
   });
 
+  testWidgets('no present stays on the snow, even a held leftover', (
+    tester,
+  ) async {
+    await start(tester);
+    final level = await open(tester, 8);
+    final leftover = level.items.firstWhere(
+      (i) => !level.spots.any((s) => s.key == i.itemKey),
+    );
+    final finger = await tester.startGesture(
+      screen(leftover.home),
+      pointer: 21,
+    );
+    while (!level.done) {
+      await follow(tester, level.nextHint()!);
+    }
+    await finger.moveTo(screen(Vector2(800, 700)));
+    await finger.up();
+    await run(tester, 4.2);
+    expect(level.isMounted, isTrue);
+    final presents = level.descendants().whereType<Pic>().where(
+      (p) => level.items.any((i) => identical(i.painter, p.painter)),
+    );
+    expect(presents, isNotEmpty);
+    for (final p in presents.where((p) => p.isMounted)) {
+      expect(p.position.x > 1600 || p.position.y < 0, isTrue);
+    }
+    expect(presents.where((p) => p.isMounted), hasLength(3));
+    await tester.tapAt(screen(leftover.home));
+    expect(leftover.isMounted, isFalse);
+  });
+
   test('levels have as many boards as designed', () {
     expect(
       [for (final l in levels) l.length],
