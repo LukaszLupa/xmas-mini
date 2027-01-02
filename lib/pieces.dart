@@ -181,6 +181,7 @@ class Item extends Pic with Touchable {
     this.movable = false,
   }) : super(priority: 10) {
     home = position.clone();
+    _rest.setFrom(position);
     scale = Vector2.all(trayScale);
   }
 
@@ -194,11 +195,23 @@ class Item extends Pic with Touchable {
   bool movable;
   final _grab = Vector2.zero();
 
+  /// How far a finger may wobble and still mean a tap.
+  static const _slop = 20.0;
+  final _touch = Vector2.zero();
+  bool _dragged = false;
+  Spot? _was;
+
+  /// Where it was last sent, which it may not have reached yet.
+  final _rest = Vector2.zero();
+
   @override
   bool get touchable => movable || spot == null;
 
   @override
   void down(Vector2 p) {
+    _touch.setFrom(p);
+    _dragged = false;
+    _was = spot;
     spot?.used--;
     spot = null;
     _stopEffects();
@@ -212,15 +225,26 @@ class Item extends Pic with Touchable {
 
   @override
   void move(Vector2 p) {
+    _dragged = _dragged || p.distanceTo(_touch) > _slop;
     position = p + _grab;
     position.clamp(Vector2(60, 60), Vector2(1540, 840));
   }
 
   @override
-  void up() => onDrop(this);
+  void up() {
+    if (_dragged || !movable) return onDrop(this);
+    // A tap leaves a movable item where it was.
+    spot = _was;
+    spot?.used++;
+    settle(_rest.clone(), spot?.itemScale ?? trayScale, spot?.priority ?? 10);
+    tapped();
+  }
+
+  void tapped() {}
 
   void settle(Vector2 to, double toScale, int newPriority) {
     _stopEffects();
+    _rest.setFrom(to);
     priority = newPriority;
     final time = EffectController(duration: .25, curve: Curves.easeOut);
     add(MoveEffect.to(to, time));

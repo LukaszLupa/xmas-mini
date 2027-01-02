@@ -313,6 +313,69 @@ void main() {
     expect(item.position.distanceTo(at), lessThan(1));
   });
 
+  testWidgets('tapping a hung bauble does not move it', (tester) async {
+    await start(tester);
+    final level = await open(tester, 1) as DressTree;
+    final item = level.items.first;
+    await drag(tester, item.home, Vector2(930, 500));
+    final at = item.position.clone();
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(screen(item.position));
+      await run(tester, .5);
+    }
+    expect(item.spot, isNotNull);
+    expect(item.position.distanceTo(at), lessThan(1));
+    expect(level.spots.first.used, 1);
+  });
+
+  testWidgets('quick taps do not move a lamp', (tester) async {
+    await start(tester);
+    final level = await open(tester, 1) as DressTree;
+    final lamp = level.lamps.first;
+    await drag(tester, lamp.home, Vector2(950, 500));
+    final at = lamp.position.clone();
+    for (var i = 0; i < 8; i++) {
+      await tester.tapAt(screen(lamp.position));
+      await run(tester, .1);
+    }
+    await run(tester, .5);
+    expect(lamp.position.distanceTo(at), lessThan(1));
+  });
+
+  testWidgets('a lamp tapped on its way home still gets there', (tester) async {
+    await start(tester);
+    final level = await open(tester, 1) as DressTree;
+    final lamp = level.lamps.first;
+    final finger = await tester.startGesture(screen(lamp.home));
+    await finger.moveTo(screen(Vector2(700, 300)));
+    await finger.up();
+    await run(tester, .1);
+    await tester.tapAt(screen(lamp.position));
+    await run(tester, .5);
+    expect(lamp.position.distanceTo(lamp.home), lessThan(1));
+  });
+
+  testWidgets('a bauble held while the tick is tapped still hangs', (
+    tester,
+  ) async {
+    await start(tester);
+    final level = await open(tester, 1) as DressTree;
+    for (var i = 0; i < 8; i++) {
+      await follow(tester, level.nextHint()!);
+    }
+    final item = level.items.last;
+    final finger = await tester.startGesture(
+      screen(item.position),
+      pointer: 11,
+    );
+    await finger.moveTo(screen(Vector2(1000, 600)));
+    await tester.tapAt(screen(Vector2(1500, 565)), pointer: 12);
+    await finger.up();
+    await run(tester, .5);
+    expect(level.done, isTrue);
+    expect(item.spot, isNotNull);
+  });
+
   testWidgets('home works only when held', (tester) async {
     await start(tester);
     await open(tester, 0);

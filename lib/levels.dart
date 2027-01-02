@@ -80,6 +80,9 @@ abstract class Level extends Component
   /// The level is [complete].
   void filled() => finish();
 
+  /// Whether a dropped item now goes back to the tray.
+  bool get closed => done;
+
   @override
   void onLoad() {
     build();
@@ -148,7 +151,7 @@ abstract class Level extends Component
     final open = spots
         .where((s) => !s.isFull && s.key == item.itemKey && s.reaches(p))
         .toList();
-    if (done || open.isEmpty) {
+    if (closed || open.isEmpty) {
       item.settle(item.home, item.trayScale, 10);
       Sound.play('boop');
       return;
@@ -224,7 +227,7 @@ class _TreeSpot extends Spot {
     super.priority,
   });
 
-  /// Where the hand shows to hang a bauble, clear of the lamps.
+  /// Where the hand shows to hang a bauble.
   static final hints = [
     Vector2(1000, 345),
     Vector2(1000, 445),
@@ -278,35 +281,9 @@ class Lamp extends Item {
   final bool Function() lit;
   double _glow = 1;
 
-  /// How far a finger may wobble and still mean a tap.
-  static const _slop = 20.0;
-  final _touch = Vector2.zero();
-  final _from = Vector2.zero();
-  Spot? _was;
-  bool _dragged = false;
-
   @override
-  void down(Vector2 p) {
-    _touch.setFrom(p);
-    _from.setFrom(position);
-    _was = spot;
-    _dragged = false;
-    super.down(p);
-  }
-
-  @override
-  void move(Vector2 p) {
-    _dragged = _dragged || p.distanceTo(_touch) > _slop;
-    super.move(p);
-  }
-
-  @override
-  void up() {
-    if (_dragged) return super.up();
+  void tapped() {
     color = (color + 1) % rainbow.length;
-    spot = _was;
-    spot?.used++;
-    settle(_from.clone(), spot?.itemScale ?? trayScale, spot?.priority ?? 10);
   }
 
   @override
@@ -414,8 +391,7 @@ class DressTree extends Level {
       );
     }
     for (var i = 0; i < rainbow.length; i++) {
-      late final Lamp lamp;
-      lamp = Lamp(
+      final lamp = Lamp(
         i,
         () => lightsOn && lampLit(mode, i, _time),
         onDrop: _drop,
@@ -441,6 +417,10 @@ class DressTree extends Level {
   // The child ends the level, so there is time to play with the tree.
   @override
   bool get complete => spots.first.isFull;
+
+  // What is in the child's hand when the tick is tapped may still be hung.
+  @override
+  bool get closed => false;
 
   @override
   void filled() {
