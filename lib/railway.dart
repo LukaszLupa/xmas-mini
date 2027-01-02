@@ -133,6 +133,41 @@ class Railway {
     return true;
   }
 
+  /// Empty cells where [track] would join the start, the goal or another track.
+  /// [moving] is the cell it is being taken from, so it joins nothing there.
+  List<Cell> spots(Track track, [Cell? moving]) {
+    bool joins(Cell c, int side) {
+      final next = beside(c, side);
+      if (next == start) return side == 2;
+      if (next == goal) return side == 0;
+      if (next == moving) return false;
+      // A bridge stays only if something beyond the moved track leads to it.
+      if (tracks[next]?.$1 == Track.bridge && beside(next, side) == moving) {
+        return false;
+      }
+      return leadsHere(c, side);
+    }
+
+    return [
+      for (var x = 0; x < cols; x++)
+        for (var y = 0; y < rows; y++)
+          if (fits(track, (x, y)) &&
+              !tracks.containsKey((x, y)) &&
+              [0, 1, 2, 3].any((side) => joins((x, y), side)))
+            (x, y),
+    ];
+  }
+
+  /// Takes a laid track to another cell, turned to suit its new neighbours.
+  bool move(Cell from, Cell to) {
+    final laid = tracks[from];
+    if (laid == null || from == to || !fits(laid.$1, to)) return false;
+    if (laid.$1 == Track.bridge) return false;
+    tracks.remove(from);
+    _buildBridges();
+    return lay(laid.$1, to);
+  }
+
   bool turn(Cell c) {
     final laid = tracks[c];
     if (laid == null || laid.$1 == Track.bridge) return false;
@@ -287,10 +322,19 @@ class TrainLevel extends Level {
     if (!riding && railway.turn(cellAt(at))) Sound.play('pop');
   }
 
-  /// A laid track dragged off the board is gone; anywhere on it, it stays.
+  /// A laid track dragged off the board is gone; on it, it moves to a free
+  /// place or stays where it was.
   void pulled(Cell cell, Vector2 to) {
-    if (riding || _Land.covers(cellAt(to))) return;
-    if (railway.remove(cell)) Sound.play('boop');
+    final target = cellAt(to);
+    if (riding || target == cell) return;
+    if (!_Land.covers(target)) {
+      if (railway.remove(cell)) Sound.play('boop');
+    } else if (railway.tracks[cell] case (final track, _)
+        when track != Track.bridge) {
+      final ok =
+          !railway.tracks.containsKey(target) && railway.move(cell, target);
+      Sound.play(ok ? 'chime' : 'boop');
+    }
   }
 
   void _go() {
@@ -335,9 +379,22 @@ class _TrackItem extends Item {
       );
 
   final TrainLevel level;
+  bool held = false;
 
   @override
   bool get touchable => !level.riding;
+
+  @override
+  void down(Vector2 p) {
+    held = true;
+    super.down(p);
+  }
+
+  @override
+  void up() {
+    held = false;
+    super.up();
+  }
 }
 
 class _Land extends Pic with Touchable {
@@ -408,6 +465,7 @@ class _Land extends Pic with Touchable {
     final held = _from != null && _dragged && !level.riding
         ? TrainLevel.cellAt(_from!)
         : null;
+    if (!level.riding) _glow(canvas, held);
     level.railway.tracks.forEach((cell, laid) {
       // The pulled track follows the finger.
       final at = cell == held && laid.$1 != Track.bridge
@@ -427,6 +485,31 @@ class _Land extends Pic with Touchable {
       scaled(trackPicture(laid), 1, at.x, at.y)(canvas);
       canvas.restore();
     });
+  }
+
+  /// Green light on every place that the track in the finger can join.
+  void _glow(Canvas canvas, Cell? pulled) {
+    final railway = level.railway;
+    final cells = {
+      for (final item in level.tray.values.cast<_TrackItem>())
+        if (item.held) ...railway.spots(item.itemKey as Track),
+      if (railway.tracks[pulled] case (final track, _)
+          when track != Track.bridge)
+        ...railway.spots(track, pulled),
+    };
+    const side = TrainLevel.side;
+    for (final (x, y) in cells) {
+      final r = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x * side, y * side, side, side).deflate(12),
+        const Radius.circular(24),
+      );
+      canvas.drawRRect(r, Paint()..color = green.withValues(alpha: .3));
+      canvas.drawRRect(
+        r,
+        stroke(green, 16)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      );
+    }
   }
 
   static Painter _ground(Railway railway) => (c) {

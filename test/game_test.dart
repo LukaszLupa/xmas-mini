@@ -558,6 +558,19 @@ void main() {
     }
   });
 
+  test('spots are the free cells the held track can join', () {
+    final railway = Railway(Random(1));
+    final first = beside(railway.start, 0);
+    expect(railway.spots(Track.straight), contains(first));
+    railway.lay(Track.straight, first);
+    expect(railway.spots(Track.straight), isNot(contains(first)));
+    // Taken up, the track joins nothing where it was.
+    final moving = railway.spots(Track.straight, first);
+    railway.remove(first);
+    // Only the cell it was taken from is free as well afterwards.
+    expect([...moving, first], unorderedEquals(railway.spots(Track.straight)));
+  });
+
   test('a bridge stands only while a track leads to the river', () {
     final railway = Railway(Random(1));
     final river = railway.land.keys.firstWhere(
@@ -681,10 +694,21 @@ void main() {
     final before = {...level.railway.tracks};
     expect(before.keys, contains(cell));
     final from = TrainLevel.center(cell);
-    // Dropped elsewhere on the board it neither moves nor turns.
-    await drag(tester, from, TrainLevel.center((3, cell.$2 == 0 ? 3 : 0)));
+    // Dropped where no track can lie, it stays as it was.
+    await drag(tester, from, TrainLevel.center(level.railway.start));
     expect(level.railway.tracks, before);
-    await drag(tester, from, Vector2(1300, 450));
+    final to =
+        [
+          for (var x = 0; x < Railway.cols; x++)
+            for (var y = 0; y < Railway.rows; y++) (x, y),
+        ].firstWhere(
+          (c) =>
+              !before.containsKey(c) && level.railway.fits(before[cell]!.$1, c),
+        );
+    await drag(tester, from, TrainLevel.center(to));
+    expect(level.railway.tracks[cell], isNull);
+    expect(level.railway.tracks[to]?.$1, before[cell]!.$1);
+    await drag(tester, TrainLevel.center(to), Vector2(1300, 450));
     expect(level.railway.tracks, isEmpty);
   });
 
