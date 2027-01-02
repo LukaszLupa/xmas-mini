@@ -75,7 +75,9 @@ abstract class Level extends Component
   void celebrate() {}
   void placed(Item item, Spot spot) {}
 
-  /// Every spot has its item.
+  bool get complete => spots.every((s) => s.isFull);
+
+  /// The level is [complete].
   void filled() => finish();
 
   @override
@@ -122,6 +124,7 @@ abstract class Level extends Component
     double y, {
     double k = 1,
     double trayScale = 1,
+    bool movable = false,
   }) {
     final item = Item(
       p,
@@ -133,6 +136,7 @@ abstract class Level extends Component
       y: y,
       k: k,
       trayScale: trayScale,
+      movable: movable,
     );
     items.add(item);
     add(item);
@@ -156,7 +160,7 @@ abstract class Level extends Component
     spot.used++;
     Sound.play('chime');
     placed(item, spot);
-    if (spots.every((s) => s.isFull)) filled();
+    if (complete) filled();
   }
 
   void finish() {
@@ -211,10 +215,10 @@ class WakeSnowmen extends Level {
 }
 
 class _TreeSpot extends Spot {
-  _TreeSpot(super.key, super.x, super.y) : super(capacity: 8, itemScale: .8);
+  _TreeSpot(super.key, super.x, super.y) : super(capacity: 8, itemScale: .9);
 
-  /// Places between the lamps, so that no bauble hides under one.
-  final _free = [
+  /// Where the hand shows to hang a bauble, clear of the lamps.
+  static final hints = [
     Vector2(1000, 345),
     Vector2(1000, 445),
     Vector2(922, 490),
@@ -230,18 +234,12 @@ class _TreeSpot extends Spot {
   @override
   bool reaches(Vector2 p) {
     final d = p - pos;
-    return d.y.abs() < 420 && d.x.abs() < _half(d.y) + 130;
+    return d.y >= -360 && d.y <= 300 && d.x.abs() <= _half(d.y) + 50;
   }
 
-  /// The free place closest to where the child let go.
+  /// Right where the child let go.
   @override
-  Vector2 rest(Vector2 p) {
-    _free.sort((a, b) => a.distanceTo(p).compareTo(b.distanceTo(p)));
-    return _free.removeAt(0);
-  }
-
-  @override
-  Vector2 get hintPoint => _free.first;
+  Vector2 rest(Vector2 p) => p.clone();
 }
 
 enum LampMode { steady, blink, alternate, chase }
@@ -376,6 +374,7 @@ class DressTree extends Level {
         i.isEven ? 230 : 430,
         250 + 170.0 * (i ~/ 2),
         k: .92,
+        movable: true,
       );
     }
     for (final (i, (x, y)) in _lampsAt.indexed) {
@@ -403,15 +402,29 @@ class DressTree extends Level {
 
   // The child ends the level, so there is time to play with the tree.
   @override
-  void filled() => add(_tick = tickButton(finish, 1450, 750));
+  void filled() {
+    if (_tick == null) add(_tick = tickButton(finish, 1500, 565));
+  }
 
   @override
-  Hint? nextHint() =>
-      _tick == null ? super.nextHint() : (_tick!.position, null);
+  Hint? nextHint() {
+    if (_tick case final tick?) return (tick.position, null);
+    final hung = items.where((i) => i.spot != null);
+    final free = _TreeSpot.hints.firstWhere(
+      (p) => hung.every((i) => i.position.distanceTo(p) >= 85),
+      orElse: () => _TreeSpot.hints.first,
+    );
+    return (items.firstWhere((i) => i.spot == null).position, free);
+  }
 
   @override
-  void celebrate() =>
-      add(Pic(star(64), 130, 130, x: 1000, y: 120, priority: 20)..hop());
+  void celebrate() {
+    // Nothing may fly back to the tray during the confetti.
+    for (final item in items) {
+      item.movable = false;
+    }
+    add(Pic(star(64), 130, 130, x: 1000, y: 120, priority: 20)..hop());
+  }
 }
 
 class Shadows extends Level {

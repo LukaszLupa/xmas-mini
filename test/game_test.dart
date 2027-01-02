@@ -203,7 +203,7 @@ void main() {
     }
     await run(tester, 5);
     expect(level.done, isFalse);
-    final tick = screen(Vector2(1450, 750));
+    final tick = screen(Vector2(1500, 565));
     await tester.tapAt(tick);
     await tester.tapAt(tick);
     expect(level.done, isTrue);
@@ -249,35 +249,43 @@ void main() {
     expect(level.mode, LampMode.steady);
   });
 
-  testWidgets('a bauble hung on a lamp leaves it clickable', (tester) async {
+  testWidgets('baubles stay where dropped, move and come off', (tester) async {
     await start(tester);
     final level = await open(tester, 1) as DressTree;
-    final lamp = level.lamps[4];
-    await drag(tester, level.items.first.home, lamp.position);
-    expect(level.items.first.spot, isNotNull);
-    await tester.tapAt(screen(lamp.position));
-    expect(lamp.color, 5);
+    final item = level.items.first;
+    final lift = Vector2(0, -30);
+    await drag(tester, item.home, Vector2(930, 500));
+    expect(item.position.distanceTo(Vector2(930, 500) + lift), lessThan(1));
+    await drag(tester, item.position.clone(), Vector2(1078, 650));
+    expect(item.position.distanceTo(Vector2(1078, 650) + lift), lessThan(1));
+    expect(level.spots.first.used, 1);
+    expect(item.size.x * item.scale.x, greaterThanOrEqualTo(minTouch));
+    await drag(tester, item.position.clone(), Vector2(700, 300));
+    expect(item.spot, isNull);
+    expect(level.spots.first.used, 0);
+    expect(item.position.distanceTo(item.home), lessThan(1));
   });
 
-  for (final onLamp in [false, true]) {
-    final how = onLamp ? 'dropped on lamps' : 'hung by the hints';
-    testWidgets('baubles $how are never hidden', (tester) async {
-      await start(tester);
-      final level = await open(tester, 1) as DressTree;
-      for (final (i, item) in level.items.indexed) {
-        final to = onLamp
-            ? level.lamps[i % 7].position.clone()
-            : level.nextHint()!.$2!.clone();
-        await drag(tester, item.home, to);
-      }
-      for (final item in level.items) {
-        for (final other in [...level.lamps, ...level.items]) {
-          if (other == item) continue;
-          expect(item.position.distanceTo(other.position), greaterThan(85));
-        }
-      }
-    });
-  }
+  testWidgets('the tick appears once and locks the tree', (tester) async {
+    await start(tester);
+    final level = await open(tester, 1) as DressTree;
+    for (var i = 0; i < 8; i++) {
+      await follow(tester, level.nextHint()!);
+    }
+    final item = level.items.last;
+    final count = level.children.whereType<TapPic>().length;
+    await drag(tester, item.position.clone(), Vector2(700, 300));
+    expect(item.spot, isNull);
+    await drag(tester, item.home, Vector2(1000, 500));
+    expect(item.spot, isNotNull);
+    expect(level.children.whereType<TapPic>().length, count);
+    await tester.tapAt(screen(Vector2(1500, 565)));
+    await run(tester, .2);
+    expect(level.done, isTrue);
+    final at = item.position.clone();
+    await drag(tester, at, Vector2(700, 300));
+    expect(item.position.distanceTo(at), lessThan(1));
+  });
 
   testWidgets('home works only when held', (tester) async {
     await start(tester);

@@ -178,6 +178,7 @@ class Item extends Pic with Touchable {
     super.y,
     super.k,
     this.trayScale = 1,
+    this.movable = false,
   }) : super(priority: 10) {
     home = position.clone();
     scale = Vector2.all(trayScale);
@@ -188,13 +189,18 @@ class Item extends Pic with Touchable {
   final double trayScale;
   late final Vector2 home;
   Spot? spot;
+
+  /// Whether it can still be picked up once it is in its place.
+  bool movable;
   final _grab = Vector2.zero();
 
   @override
-  bool get touchable => spot == null;
+  bool get touchable => movable || spot == null;
 
   @override
   void down(Vector2 p) {
+    spot?.used--;
+    spot = null;
     _stopEffects();
     scale = Vector2.all(1);
     priority = 50;
