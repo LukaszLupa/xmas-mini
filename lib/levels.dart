@@ -841,7 +841,27 @@ class Pairs extends Level {
   }
 }
 
+/// A row of six presents that repeats a pattern, and the tray for its two
+/// missing ends: both answers and one colour that is not in the row.
+({List<Color> row, List<Color> tray}) sleighPuzzle(Random random) {
+  final colors = [red, blue, yellow, green]..shuffle(random);
+  // The two holes never share a colour: each tray present is single.
+  const patterns = [
+    [0, 1, 0, 1, 0, 1],
+    [0, 1, 2, 0, 1, 2],
+    [0, 0, 1, 0, 0, 1],
+  ];
+  final row = [
+    for (final i in patterns[random.nextInt(patterns.length)]) colors[i],
+  ];
+  final decoy = colors.firstWhere((c) => !row.contains(c));
+  return (row: row, tray: [row[4], row[5], decoy]..shuffle(random));
+}
+
 class SleighPattern extends Level {
+  SleighPattern([Random? random]) : _random = random ?? Random();
+
+  final Random _random;
   final _row = <Pic>[];
   final _team = <Pic>[];
 
@@ -850,7 +870,7 @@ class SleighPattern extends Level {
 
   @override
   void build() {
-    const pattern = [red, blue, red, blue, red, blue];
+    final (row: pattern, :tray) = sleighPuzzle(_random);
     for (var i = 0; i < 6; i++) {
       final x = 320.0 + 200 * i;
       if (i < 4) {
@@ -868,9 +888,8 @@ class SleighPattern extends Level {
       Pic(reindeer, 300, 380, x: 1060, y: 490, k: .75),
     ]);
     addAll(_team);
-    const choices = [blue, yellow, red];
     for (var i = 0; i < 3; i++) {
-      addItem(present(choices[i]), 170, 170, choices[i], 500 + 300.0 * i, 780);
+      addItem(present(tray[i]), 170, 170, tray[i], 500 + 300.0 * i, 780);
     }
   }
 

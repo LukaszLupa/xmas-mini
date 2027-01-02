@@ -557,6 +557,26 @@ void main() {
     expect(stickerBoards.map((b) => b.stickers.length), everyElement(10));
   });
 
+  test('the sleigh row is a random pattern with two different holes', () {
+    final rows = <String>{};
+    for (var seed = 0; seed < 1000; seed++) {
+      final (:row, :tray) = sleighPuzzle(Random(seed));
+      expect(row, hasLength(6));
+      expect(tray, hasLength(3));
+      final period = row[1] == row[0] || row[2] != row[0] ? 3 : 2;
+      for (var i = period; i < 6; i++) {
+        expect(row[i], row[i - period], reason: 'seed $seed');
+      }
+      expect(row[4], isNot(row[5]), reason: 'seed $seed');
+      expect(tray, containsAll([row[4], row[5]]));
+      final decoy = tray.firstWhere((c) => c != row[4] && c != row[5]);
+      expect(row, isNot(contains(decoy)), reason: 'seed $seed');
+      expect({red, blue, yellow, green}, containsAll(row.toSet()));
+      rows.add(row.join());
+    }
+    expect(rows.length, greaterThan(10));
+  });
+
   test('the elf can reach the present in 1000 random mazes', () {
     for (var seed = 0; seed < 1000; seed++) {
       final maze = Maze(MazeLevel.cols, MazeLevel.rows, Random(seed));
