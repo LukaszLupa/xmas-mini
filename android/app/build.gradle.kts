@@ -26,6 +26,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appName"] = "Świąteczna Przygoda"
     }
 
     signingConfigs {
@@ -41,6 +42,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Osobny identyfikator: wersja z komputera stoi obok tej ze sklepu.
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appName"] = "Świąteczna Przygoda (dev)"
+        }
         release {
             // Lokalnie (bez klucza) zostaje podpis debug; takiego pliku Google Play nie przyjmie.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
